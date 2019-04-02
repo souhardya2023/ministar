@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0 (2019-04-02)
+
+- core: add sleep() and abort_source
+- tests: timer and loop tests
+
 ## 0.1.0 (2019-02-25)
 
 - Initial import: futures and promises
