@@ -149,7 +149,9 @@ int reactor::sleep_timeout_ms() const {
     }
     auto delta = _timers.begin()->first - clock::now();
     auto ms = std::chrono::duration_cast<std::chrono::milliseconds>(delta).count();
-    return ms;
+    // A timer that already expired gives a negative delta, and epoll_wait()
+    // takes a negative timeout as "forever".
+    return std::clamp<long>(ms + 1, 0, 1000);
 }
 
 void reactor::sleep(int timeout_ms) {
