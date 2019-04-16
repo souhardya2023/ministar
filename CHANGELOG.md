@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2019-04-16)
+
+- reactor: do not pass a negative timeout to epoll_wait
+
 ## 0.2.0 (2019-04-02)
 
 - core: add sleep() and abort_source
