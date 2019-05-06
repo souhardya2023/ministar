@@ -6,6 +6,7 @@
  */
 
 #include <ministar/core/smp.hh>
+#include <ministar/core/memory.hh>
 #include <ministar/util/log.hh>
 
 #include <condition_variable>
