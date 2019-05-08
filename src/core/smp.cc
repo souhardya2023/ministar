@@ -155,6 +155,11 @@ void smp::configure(const smp_options& opts) {
         ++st->ready;
     }
     st->cv.notify_all();
+    for (unsigned i = 1; i < count; ++i) {
+        submit_to(i, [] {
+            memory::init_local_pool();
+        });
+    }
     smp_logger.debug("started {} shards", count);
 }
 
