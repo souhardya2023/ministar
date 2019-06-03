@@ -192,25 +192,37 @@ public:
     void shutdown_output() override {
         _fd->shutdown(SHUT_WR);
     }
-    void set_nodelay(bool) override {
-        // FIXME: implement
+    void set_nodelay(bool nodelay) override {
+        set_int_option(IPPROTO_TCP, TCP_NODELAY, nodelay);
     }
     bool get_nodelay() const override {
-        // FIXME: implement
-        return false;
+        return get_int_option(IPPROTO_TCP, TCP_NODELAY);
     }
-    void set_keepalive(bool) override {
-        // FIXME: implement
+    void set_keepalive(bool keepalive) override {
+        set_int_option(SOL_SOCKET, SO_KEEPALIVE, keepalive);
     }
     bool get_keepalive() const override {
-        // FIXME: implement
-        return false;
+        return get_int_option(SOL_SOCKET, SO_KEEPALIVE);
     }
     socket_address local_address() const override {
         socket_address sa;
         ::socklen_t len = socket_address::length();
         ::getsockname(_fd->get(), sa.as_posix_sockaddr(), &len);
         return sa;
+    }
+private:
+    void set_int_option(int level, int name, int value) {
+        if (::setsockopt(_fd->get(), level, name, &value, sizeof(value)) == -1) {
+            throw_errno("setsockopt");
+        }
+    }
+    int get_int_option(int level, int name) const {
+        int value = 0;
+        ::socklen_t len = sizeof(value);
+        if (::getsockopt(_fd->get(), level, name, &value, &len) == -1) {
+            throw_errno("getsockopt");
+        }
+        return value;
     }
 };
 
