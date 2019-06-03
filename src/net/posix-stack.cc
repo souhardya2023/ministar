@@ -221,11 +221,13 @@ std::unique_ptr<connected_socket_impl> make_posix_connected_socket(pollable_fd f
 }
 
 unsigned posix_server_socket_impl::pick_shard() noexcept {
-    // FIXME: round-robin for now, a long-lived connection can leave one shard
-    // with most of the load. Pick the least loaded shard instead.
-    auto cpu = _next_shard;
-    _next_shard = (_next_shard + 1) % smp::count;
-    return cpu;
+    unsigned best = 0;
+    for (unsigned i = 1; i < smp::count; ++i) {
+        if (live_connections(i) < live_connections(best)) {
+            best = i;
+        }
+    }
+    return best;
 }
 
 future<accept_result> posix_server_socket_impl::accept() {
