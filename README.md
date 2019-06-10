@@ -26,6 +26,9 @@ Build with `-DMINISTAR_SANITIZE=ON` for AddressSanitizer and UBSan.
 - `core/future.hh`: futures, promises, `then()`, `finally()`, `handle_exception()`
 - `core/reactor.hh`: the per-shard event loop, timers, epoll backend
 - `core/smp.hh`: shards, `smp::submit_to()`, `smp::invoke_on_all()`
+- `core/memory.hh`: per-shard pool allocator, `temporary_buffer`
+- `net/api.hh`: TCP sockets on top of the POSIX stack; shard 0 accepts and
+  spreads connections over the shards that listen on the same port
 
 ## Language standard
 
