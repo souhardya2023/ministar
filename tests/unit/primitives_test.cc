@@ -1,0 +1,76 @@
+/*
+ * This file is open source software, licensed to you under the terms
+ * of the Apache License, Version 2.0 (the "License").
+ *
+ * Copyright (C) 2019 ministar authors (synthetic project)
+ */
+
+#include "test_framework.hh"
+
+#include <ministar/core/gate.hh>
+#include <ministar/core/semaphore.hh>
+#include <ministar/core/sleep.hh>
+#include <ministar/core/when_all.hh>
+
+using namespace ministar;
+using namespace std::chrono_literals;
+
+MINISTAR_TEST_CASE(test_semaphore_waits) {
+    auto sem = std::make_shared<semaphore>(0);
+    auto f = sem->wait(2);
+    MINISTAR_CHECK(!f.available());
+    sem->signal(1);
+    MINISTAR_CHECK(!f.available());
+    sem->signal(1);
+    return f.finally([sem] {});
+}
+
+MINISTAR_TEST_CASE(test_semaphore_broken) {
+    auto sem = std::make_shared<semaphore>(0);
+    auto f = sem->wait();
+    sem->broken();
+    return f.then_wrapped([sem] (future<> f) {
+        MINISTAR_CHECK(f.failed());
+        f.ignore_ready_future();
+    });
+}
+
+MINISTAR_TEST_CASE(test_gate_close_waits) {
+    auto g = std::make_shared<gate>();
+    auto done = std::make_shared<bool>(false);
+    auto f = with_gate(*g, [done] {
+        return sleep(5ms).then([done] { *done = true; });
+    });
+    return g->close().then([g, done, f = std::move(f)] () mutable {
+        MINISTAR_CHECK(*done);
+        MINISTAR_CHECK(g->is_closed());
+        return std::move(f);
+    });
+}
+
+MINISTAR_TEST_CASE(test_gate_rejects_after_close) {
+    auto g = std::make_shared<gate>();
+    return g->close().then([g] {
+        try {
+            g->enter();
+            MINISTAR_CHECK(false);
+        } catch (const gate_closed_exception&) {
+        }
+    });
+}
+
+MINISTAR_TEST_CASE(test_when_all_succeed) {
+    std::vector<future<>> v;
+    auto n = std::make_shared<int>(0);
+    for (int i = 0; i < 5; ++i) {
+        v.push_back(sleep(1ms).then([n] { ++*n; }));
+    }
+    return when_all_succeed(std::move(v)).then([n] {
+        MINISTAR_CHECK_EQUAL(*n, 5);
+    });
+}
+
+
+
+
+MINISTAR_TEST_MAIN()
