@@ -113,9 +113,7 @@ void smp::configure(const smp_options& opts) {
     count = opts.smp;
     if (opts.lock_memory) {
         if (::mlockall(MCL_CURRENT | MCL_FUTURE) != 0) {
-            // FIXME: should this be fatal? For now just warn and keep going,
-            // it fails without CAP_IPC_LOCK on most dev machines
-            smp_logger.warn("mlockall failed: {}, continuing without locked memory", std::strerror(errno));
+            throw std::system_error(errno, std::system_category(), "mlockall (--lock-memory)");
         }
     }
     _reactors.assign(count, nullptr);
