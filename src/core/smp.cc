@@ -96,6 +96,8 @@ smp_options parse_smp_options(int argc, char** argv) {
         std::string arg = argv[i];
         if (arg == "--smp" && i + 1 < argc) {
             opts.smp = std::max(1, std::atoi(argv[++i]));
+        } else if (arg == "--lock-memory") {
+            opts.lock_memory = true;
         }
     }
     return opts;
@@ -109,6 +111,13 @@ void smp::start_shard(unsigned id, const smp_options& opts) {
 
 void smp::configure(const smp_options& opts) {
     count = opts.smp;
+    if (opts.lock_memory) {
+        if (::mlockall(MCL_CURRENT | MCL_FUTURE) != 0) {
+            // FIXME: should this be fatal? For now just warn and keep going,
+            // it fails without CAP_IPC_LOCK on most dev machines
+            smp_logger.warn("mlockall failed: {}, continuing without locked memory", std::strerror(errno));
+        }
+    }
     _reactors.assign(count, nullptr);
 
     // Shard threads may still be waking up after configure() returns, so

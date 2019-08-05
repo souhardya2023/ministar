@@ -22,6 +22,7 @@ namespace ministar {
 
 struct smp_options {
     unsigned smp = 1;
+    bool lock_memory = false;
 };
 
 // Understands --smp N, --lock-memory and --task-quota-us N. Unknown
