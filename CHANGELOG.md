@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (2019-08-19)
+
+- core: gate and semaphore
+- tests: gate, semaphore and when_all_succeed
+- tests: check that submit_to() calls run after the caller's code
+- smp: add --lock-memory
+
 ## 0.3.0 (2019-06-17)
 
 - memory: per-shard pool allocator
