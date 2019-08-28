@@ -40,7 +40,8 @@ public:
         if (_ex) {
             return make_exception_future<>(_ex);
         }
-        if (_count >= ssize_t(nr)) {
+        // Do not jump the queue, waiters for many units would starve.
+        if (_count >= ssize_t(nr) && _wait_list.empty()) {
             _count -= nr;
             return make_ready_future<>();
         }
