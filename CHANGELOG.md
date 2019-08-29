@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1 (2019-08-29)
+
+- semaphore: do not let wait() jump the queue
+
 ## 0.4.0 (2019-08-19)
 
 - core: gate and semaphore
