@@ -23,6 +23,7 @@ namespace ministar {
 struct smp_options {
     unsigned smp = 1;
     bool lock_memory = false;
+    std::chrono::microseconds task_quota = reactor::default_task_quota;
 };
 
 // Understands --smp N, --lock-memory and --task-quota-us N. Unknown
@@ -133,6 +134,8 @@ private:
     };
 
     static void start_shard(unsigned id, const smp_options& opts);
+    static void apply_options(const smp_options& opts);
+    static std::chrono::microseconds _task_quota;
 };
 
 }

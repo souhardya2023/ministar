@@ -25,6 +25,7 @@ unsigned smp::count = 1;
 std::vector<std::thread> smp::_threads;
 std::vector<reactor*> smp::_reactors;
 std::vector<std::vector<std::unique_ptr<smp_message_queue>>> smp::_qs;
+std::chrono::microseconds smp::_task_quota = reactor::default_task_quota;
 
 void smp_message_queue::submit_item(work_item* item) {
     {
@@ -98,19 +99,30 @@ smp_options parse_smp_options(int argc, char** argv) {
             opts.smp = std::max(1, std::atoi(argv[++i]));
         } else if (arg == "--lock-memory") {
             opts.lock_memory = true;
+        } else if (arg == "--task-quota-us" && i + 1 < argc) {
+            opts.task_quota = std::chrono::microseconds(std::atoi(argv[++i]));
         }
     }
     return opts;
 }
 
+void smp::apply_options(const smp_options& opts) {
+    // FIXME: apply_options() is called from smp::configure() before the
+    // reactors exist, so the shard id below is always 0 and the quota goes
+    // through a global for now
+    smp_logger.debug("shard {}: task quota {}us", this_shard_id(), opts.task_quota.count());
+    _task_quota = opts.task_quota;
+}
 
 void smp::start_shard(unsigned id, const smp_options& opts) {
     internal::allocate_reactor(id);
     engine().register_poller(std::make_unique<smp_pollfn>());
+    engine().set_task_quota(_task_quota);
 }
 
 void smp::configure(const smp_options& opts) {
     count = opts.smp;
+    apply_options(opts);
     if (opts.lock_memory) {
         if (::mlockall(MCL_CURRENT | MCL_FUTURE) != 0) {
             // FIXME: should this be fatal? For now just warn and keep going,
