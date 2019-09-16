@@ -134,8 +134,7 @@ private:
     };
 
     static void start_shard(unsigned id, const smp_options& opts);
-    static void apply_options(const smp_options& opts);
-    static std::chrono::microseconds _task_quota;
+    static void apply_local_options(const smp_options& opts);
 };
 
 }
