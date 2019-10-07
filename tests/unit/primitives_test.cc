@@ -11,6 +11,7 @@
 #include <ministar/core/semaphore.hh>
 #include <ministar/core/sleep.hh>
 #include <ministar/core/when_all.hh>
+#include <ministar/core/shared_mutex.hh>
 
 using namespace ministar;
 using namespace std::chrono_literals;
@@ -70,6 +71,26 @@ MINISTAR_TEST_CASE(test_when_all_succeed) {
     });
 }
 
+MINISTAR_TEST_CASE(test_shared_mutex_readers_then_writer) {
+    auto sm = std::make_shared<shared_mutex>();
+    auto log = std::make_shared<std::vector<std::string>>();
+    std::vector<future<>> v;
+    v.push_back(with_shared(*sm, [log] {
+        return sleep(2ms).then([log] { log->push_back("r1"); });
+    }));
+    v.push_back(with_lock(*sm, [log] {
+        log->push_back("w");
+    }));
+    v.push_back(with_shared(*sm, [log] {
+        log->push_back("r2");
+    }));
+    return when_all_succeed(std::move(v)).then([sm, log] {
+        MINISTAR_CHECK_EQUAL(log->size(), 3u);
+        MINISTAR_CHECK_EQUAL((*log)[0], "r1");
+        MINISTAR_CHECK_EQUAL((*log)[1], "w");
+        MINISTAR_CHECK_EQUAL((*log)[2], "r2");
+    });
+}
 
 
 
