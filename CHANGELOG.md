@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 (2019-10-28)
+
+- smp: parse options in one place, add --task-quota-us
+- core: shared_mutex with with_shared() and with_lock()
+
 ## 0.4.1 (2019-08-29)
 
 - semaphore: do not let wait() jump the queue
