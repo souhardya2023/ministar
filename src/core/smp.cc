@@ -118,6 +118,7 @@ void smp::start_shard(unsigned id, const smp_options& opts) {
     internal::allocate_reactor(id);
     engine().register_poller(std::make_unique<smp_pollfn>());
     engine().set_task_quota(_task_quota);
+    memory::init_local_pool();
 }
 
 void smp::configure(const smp_options& opts) {
@@ -176,12 +177,6 @@ void smp::configure(const smp_options& opts) {
         ++st->ready;
     }
     st->cv.notify_all();
-    for (unsigned i = 1; i < count; ++i) {
-        // FIXME: handle exceptions
-        (void)submit_to(i, [] {
-            memory::init_local_pool();
-        });
-    }
     smp_logger.debug("started {} shards", count);
 }
 
