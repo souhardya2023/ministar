@@ -239,11 +239,15 @@ future<accept_result> posix_server_socket_impl::accept() {
         if (cpu == this_shard_id()) {
             return make_ready_future<accept_result>(accept_result{connected_socket(make_posix_connected_socket(std::move(fd))), sa});
         }
-        // FIXME: future is discarded
-        (void)smp::submit_to(cpu, [port = _sa.port(), fd = fd.release(), sa] {
-            posix_ap_server_socket_impl::move_connected_socket(port, fd, sa);
+        int raw_fd = fd.release();
+        return smp::submit_to(cpu, [port = _sa.port(), raw_fd, sa] {
+            posix_ap_server_socket_impl::move_connected_socket(port, raw_fd, sa);
+        }).then_wrapped([this, raw_fd, cpu] (future<> f) {
+            if (f.failed()) {
+                net_logger.warn("failed to move connection {} to shard {}: {}", raw_fd, cpu, f.get_exception());
+            }
+            return accept();
         });
-        return accept();
     });
 }
 
