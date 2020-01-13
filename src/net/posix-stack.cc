@@ -239,7 +239,8 @@ future<accept_result> posix_server_socket_impl::accept() {
         if (cpu == this_shard_id()) {
             return make_ready_future<accept_result>(accept_result{connected_socket(make_posix_connected_socket(std::move(fd))), sa});
         }
-        smp::submit_to(cpu, [port = _sa.port(), fd = fd.release(), sa] {
+        // FIXME: future is discarded
+        (void)smp::submit_to(cpu, [port = _sa.port(), fd = fd.release(), sa] {
             posix_ap_server_socket_impl::move_connected_socket(port, fd, sa);
         });
         return accept();

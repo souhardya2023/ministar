@@ -185,7 +185,7 @@ private:
 };
 
 template <typename T>
-class future {
+class [[nodiscard]] future {
     using state_type = internal::future_shared_state<T>;
     std::shared_ptr<state_type> _state;
 

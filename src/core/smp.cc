@@ -177,7 +177,8 @@ void smp::configure(const smp_options& opts) {
     }
     st->cv.notify_all();
     for (unsigned i = 1; i < count; ++i) {
-        submit_to(i, [] {
+        // FIXME: handle exceptions
+        (void)submit_to(i, [] {
             memory::init_local_pool();
         });
     }
