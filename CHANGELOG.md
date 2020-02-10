@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 (2020-02-10)
+
+- future: mark future [[nodiscard]]
+- posix-stack: count accepted connections
+
 ## 0.5.0 (2019-10-28)
 
 - smp: parse options in one place, add --task-quota-us
