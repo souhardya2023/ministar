@@ -25,5 +25,7 @@ public:
 
 future<> sleep(steady_clock_type::duration dur);
 
+/// Like sleep(), but fails with sleep_aborted when as is aborted first.
+future<> sleep_abortable(steady_clock_type::duration dur, abort_source& as);
 
 }
