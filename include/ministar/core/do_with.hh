@@ -32,5 +32,26 @@ auto do_with(T&& rvalue, Func&& func) noexcept {
     return fut.finally([holder = std::move(holder)] {});
 }
 
+namespace internal {
+
+template <typename Tuple, size_t... I>
+auto do_with_impl(std::index_sequence<I...>, Tuple&& all) {
+    using holder_type = std::tuple<std::decay_t<std::tuple_element_t<I, Tuple>>...>;
+    auto holder = std::make_unique<holder_type>(std::forward<std::tuple_element_t<I, Tuple>>(std::get<I>(all))...);
+    auto&& func = std::get<sizeof...(I)>(all);
+    using result = std::invoke_result_t<decltype(func), std::tuple_element_t<I, holder_type>&...>;
+    auto fut = futurize<result>::invoke(func, std::get<I>(*holder)...);
+    return fut.finally([holder = std::move(holder)] {});
+}
+
+}
+
+/// do_with() for several values: the last argument is the function.
+template <typename T1, typename T2, typename T3, typename... More>
+auto do_with(T1&& rv1, T2&& rv2, T3&& rv3, More&&... more) noexcept {
+    auto all = std::forward_as_tuple(std::forward<T1>(rv1), std::forward<T2>(rv2), std::forward<T3>(rv3), std::forward<More>(more)...);
+    constexpr size_t nr_values = std::tuple_size_v<decltype(all)> - 1;
+    return internal::do_with_impl(std::make_index_sequence<nr_values>(), std::move(all));
+}
 
 }

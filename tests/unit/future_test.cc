@@ -99,5 +99,13 @@ MINISTAR_TEST_CASE(test_do_with_keeps_value_alive) {
     });
 }
 
+MINISTAR_TEST_CASE(test_do_with_several_values) {
+    return do_with(1, std::string("two"), std::vector<int>{3}, [] (int& a, std::string& b, std::vector<int>& c) {
+        MINISTAR_CHECK_EQUAL(a, 1);
+        MINISTAR_CHECK_EQUAL(b, "two");
+        MINISTAR_CHECK_EQUAL(c.size(), 1u);
+        return make_ready_future<>();
+    });
+}
 
 MINISTAR_TEST_MAIN()
