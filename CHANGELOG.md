@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 (2020-03-23)
+
+- core: sleep_abortable()
+- tests: abort_source and sleep_abortable
+
 ## 0.6.0 (2020-02-10)
 
 - future: mark future [[nodiscard]]
