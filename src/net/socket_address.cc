@@ -37,7 +37,7 @@ socket_address socket_address::parse(std::string_view s) {
     auto port_str = s.substr(colon + 1);
     unsigned port = 0;
     auto [ptr, ec] = std::from_chars(port_str.data(), port_str.data() + port_str.size(), port);
-    if (ec != std::errc() || ptr != port_str.data() + port_str.size()) {
+    if (ec != std::errc() || ptr != port_str.data() + port_str.size() || port > 65535) {
         throw std::invalid_argument("bad port in address: " + std::string(s));
     }
     ::in_addr addr;
