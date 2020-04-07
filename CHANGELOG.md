@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 (2020-04-07)
+
+- socket_address: reject ports above 65535
+
 ## 0.7.0 (2020-03-23)
 
 - core: sleep_abortable()
