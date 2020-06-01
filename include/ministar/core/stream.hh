@@ -56,7 +56,13 @@ public:
 
     future<> produce(T... data) {
         assert(_next && "produce() before listen()");
-        return futurize_invoke(_next, std::move(data)...).handle_exception([this] (std::exception_ptr ex) {
+        auto f = futurize_invoke(_next, std::move(data)...);
+        // a temporary workaround, special case a ready, unfailed future
+        // because the line reader in apps/echo relies on it to keep going in the same task
+        if (f.available() && !f.failed()) {
+            return f;
+        }
+        return f.handle_exception([this] (std::exception_ptr ex) {
             set_exception(ex);
         });
     }
