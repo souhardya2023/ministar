@@ -156,25 +156,19 @@ int reactor::sleep_timeout_ms() const {
 
 void reactor::sleep(int timeout_ms) {
     _sleeping.store(true, std::memory_order_seq_cst);
-    // Look at the queues once more, a shard may have posted work before
-    // seeing _sleeping.
     bool work = false;
     for (auto& p : _pollers) {
         work |= p->poll();
     }
     if (!work) {
-        // Sockets are only noticed when the wakeup context returns, so keep
-        // the sleep short for now.
-        if (!_backend->wait_and_process(0)) {
-            _wakeup.wait(std::min(timeout_ms, 10));
-        }
+        _backend->wait_and_process(timeout_ms);
     }
     _sleeping.store(false, std::memory_order_relaxed);
 }
 
 void reactor::wakeup() noexcept {
     if (_sleeping.load(std::memory_order_seq_cst)) {
-        _wakeup.signal();
+        _backend->signal_wakeup();
     }
 }
 
