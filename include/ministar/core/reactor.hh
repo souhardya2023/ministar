@@ -37,6 +37,7 @@ public:
 private:
     unsigned _id;
     std::unique_ptr<reactor_backend> _backend;
+    wakeup_context _wakeup;
     std::deque<task*> _task_queue;
     std::vector<std::unique_ptr<pollfn>> _pollers;
     std::multimap<timer::time_point, timer*> _timers;

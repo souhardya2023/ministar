@@ -125,6 +125,36 @@ bool reactor_backend_epoll::wait_and_process(int timeout_ms) {
 }
 
 
+wakeup_context::wakeup_context()
+    : _epollfd(::epoll_create1(EPOLL_CLOEXEC))
+    , _eventfd(::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK)) {
+    throw_system_error_on(_epollfd == -1 || _eventfd == -1, "wakeup_context");
+    ::epoll_event ev{};
+    ev.events = EPOLLIN;
+    ev.data.fd = _eventfd;
+    throw_system_error_on(::epoll_ctl(_epollfd, EPOLL_CTL_ADD, _eventfd, &ev) == -1, "epoll_ctl");
+}
+
+wakeup_context::~wakeup_context() {
+    ::close(_eventfd);
+    ::close(_epollfd);
+}
+
+void wakeup_context::signal() noexcept {
+    uint64_t one = 1;
+    (void)!::write(_eventfd, &one, sizeof(one));
+}
+
+bool wakeup_context::wait(int timeout_ms) noexcept {
+    ::epoll_event ev;
+    int nr = ::epoll_wait(_epollfd, &ev, 1, timeout_ms);
+    if (nr == 1) {
+        uint64_t v;
+        (void)!::read(_eventfd, &v, sizeof(v));
+        return true;
+    }
+    return false;
+}
 
 std::unique_ptr<reactor_backend> make_default_backend() {
     return std::make_unique<reactor_backend_epoll>();

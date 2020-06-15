@@ -50,6 +50,18 @@ private:
     void update_interest(int fd, fd_state& st);
 };
 
+// Lets other shards wake this one up when it sleeps with nothing to do.
+// FIXME: unify with reactor_backend_epoll, this is a second epoll context per shard
+class wakeup_context {
+    int _epollfd = -1;
+    int _eventfd = -1;
+public:
+    wakeup_context();
+    ~wakeup_context();
+    void signal() noexcept;
+    // Blocks for at most timeout_ms. Returns true if it was signalled.
+    bool wait(int timeout_ms) noexcept;
+};
 
 std::unique_ptr<reactor_backend> make_default_backend();
 
