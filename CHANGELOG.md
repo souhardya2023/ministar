@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 (2020-07-06)
+
+- core: stream and subscription
+- apps: line echo server
+- stream: keep ready values in the same task
+- reactor: sleep on an eventfd when idle
+
 ## 0.7.1 (2020-04-07)
 
 - socket_address: reject ports above 65535
