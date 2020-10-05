@@ -92,6 +92,15 @@ MINISTAR_TEST_CASE(test_shared_mutex_readers_then_writer) {
     });
 }
 
+MINISTAR_TEST_CASE(test_shared_mutex_func_outlives_continuation) {
+    // The function's captures must stay valid until its future resolves.
+    auto sm = std::make_shared<shared_mutex>();
+    return with_lock(*sm, [s = std::string("still here")] {
+        return sleep(1ms).then([&s] {
+            MINISTAR_CHECK_EQUAL(s, "still here");
+        });
+    }).finally([sm] {});
+}
 
 
 MINISTAR_TEST_MAIN()

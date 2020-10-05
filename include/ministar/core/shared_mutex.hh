@@ -94,20 +94,26 @@ private:
 /// resolves.
 template <typename Func>
 futurize_t<std::invoke_result_t<Func>> with_shared(shared_mutex& sm, Func&& func) noexcept {
-    return sm.lock_shared().then([func = std::forward<Func>(func)] () mutable {
-        return futurize_invoke(func);
-    }).finally([&sm] {
-        sm.unlock_shared();
+    // FIXME: use a coroutine when c++17 support is dropped
+    return do_with(std::forward<Func>(func), [&sm] (std::decay_t<Func>& func) {
+        return sm.lock_shared().then([&sm, &func] {
+            return futurize_invoke(func).finally([&sm] {
+                sm.unlock_shared();
+            });
+        });
     });
 }
 
 /// Runs func under the exclusive (write) lock.
 template <typename Func>
 futurize_t<std::invoke_result_t<Func>> with_lock(shared_mutex& sm, Func&& func) noexcept {
-    return sm.lock().then([func = std::forward<Func>(func)] () mutable {
-        return futurize_invoke(func);
-    }).finally([&sm] {
-        sm.unlock();
+    // FIXME: use a coroutine when c++17 support is dropped
+    return do_with(std::forward<Func>(func), [&sm] (std::decay_t<Func>& func) {
+        return sm.lock().then([&sm, &func] {
+            return futurize_invoke(func).finally([&sm] {
+                sm.unlock();
+            });
+        });
     });
 }
 
