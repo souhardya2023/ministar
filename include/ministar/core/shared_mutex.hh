@@ -13,6 +13,7 @@
 
 #include <ministar/core/future.hh>
 #include <ministar/core/do_with.hh>
+#include <ministar/core/coroutine.hh>
 
 namespace ministar {
 
@@ -94,27 +95,65 @@ private:
 /// resolves.
 template <typename Func>
 futurize_t<std::invoke_result_t<Func>> with_shared(shared_mutex& sm, Func&& func) noexcept {
-    // FIXME: use a coroutine when c++17 support is dropped
-    return do_with(std::forward<Func>(func), [&sm] (std::decay_t<Func>& func) {
-        return sm.lock_shared().then([&sm, &func] {
-            return futurize_invoke(func).finally([&sm] {
-                sm.unlock_shared();
-            });
-        });
-    });
+    auto f = std::forward<Func>(func);
+    co_await sm.lock_shared();
+    using result_type = typename futurize_t<std::invoke_result_t<Func>>::value_type;
+    std::exception_ptr ex;
+    if constexpr (std::is_void_v<result_type>) {
+        try {
+            co_await futurize_invoke(f);
+        } catch (...) {
+            ex = std::current_exception();
+        }
+        sm.unlock_shared();
+        if (ex) {
+            std::rethrow_exception(ex);
+        }
+    } else {
+        std::optional<result_type> ret;
+        try {
+            ret.emplace(co_await futurize_invoke(f));
+        } catch (...) {
+            ex = std::current_exception();
+        }
+        sm.unlock_shared();
+        if (ex) {
+            std::rethrow_exception(ex);
+        }
+        co_return std::move(*ret);
+    }
 }
 
 /// Runs func under the exclusive (write) lock.
 template <typename Func>
 futurize_t<std::invoke_result_t<Func>> with_lock(shared_mutex& sm, Func&& func) noexcept {
-    // FIXME: use a coroutine when c++17 support is dropped
-    return do_with(std::forward<Func>(func), [&sm] (std::decay_t<Func>& func) {
-        return sm.lock().then([&sm, &func] {
-            return futurize_invoke(func).finally([&sm] {
-                sm.unlock();
-            });
-        });
-    });
+    auto f = std::forward<Func>(func);
+    co_await sm.lock();
+    using result_type = typename futurize_t<std::invoke_result_t<Func>>::value_type;
+    std::exception_ptr ex;
+    if constexpr (std::is_void_v<result_type>) {
+        try {
+            co_await futurize_invoke(f);
+        } catch (...) {
+            ex = std::current_exception();
+        }
+        sm.unlock();
+        if (ex) {
+            std::rethrow_exception(ex);
+        }
+    } else {
+        std::optional<result_type> ret;
+        try {
+            ret.emplace(co_await futurize_invoke(f));
+        } catch (...) {
+            ex = std::current_exception();
+        }
+        sm.unlock();
+        if (ex) {
+            std::rethrow_exception(ex);
+        }
+        co_return std::move(*ret);
+    }
 }
 
 }
