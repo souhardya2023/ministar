@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.0 (2020-10-26)
+
+- core: C++20 coroutine support
+- tests: coroutine tests
+- shared_mutex: keep func alive until its future resolves
+
 ## 0.8.0 (2020-07-06)
 
 - core: stream and subscription
