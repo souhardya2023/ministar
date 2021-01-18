@@ -28,10 +28,4 @@ struct source_location {
 
 }
 
-// GCC Workaround: Strip source_location to prevent ICE during RTL expansion.
-// The ICE only shows up with -O2 and coroutines, see issues/0031.md.
-#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ < 14
-#define MINISTAR_CORO_SOURCE_LOCATION() ::ministar::compat::source_location{}
-#else
 #define MINISTAR_CORO_SOURCE_LOCATION() ::ministar::compat::source_location::current()
-#endif
