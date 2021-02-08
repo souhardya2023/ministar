@@ -9,6 +9,7 @@
 
 #include <ministar/core/coroutine.hh>
 #include <ministar/core/sleep.hh>
+#include <ministar/coroutine/lambda.hh>
 
 #if __cpp_impl_coroutine
 
@@ -66,6 +67,15 @@ MINISTAR_TEST_CASE(test_maybe_yield) {
     }
 }
 
+MINISTAR_TEST_CASE(test_lambda_coroutine_wrapper) {
+    std::string captured = "kept";
+    std::string seen;
+    co_await make_ready_future<>().then(coroutine::lambda([&seen, captured] () -> future<> {
+        co_await sleep(1ms);
+        seen = captured;
+    }));
+    MINISTAR_CHECK_EQUAL(seen, "kept");
+}
 
 #endif
 
