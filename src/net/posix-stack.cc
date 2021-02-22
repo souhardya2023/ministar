@@ -327,9 +327,12 @@ server_socket listen(socket_address sa, listen_options opts) {
 }
 
 future<connected_socket> connect(socket_address remote, socket_address local) {
-    // FIXME: local is ignored since the posix stack does not bind client sockets yet
-    (void)local;
     auto fd = std::make_unique<net::pollable_fd>(net::make_socket());
+    if (!local.is_unspecified()) {
+        if (::bind(fd->get(), local.as_posix_sockaddr(), socket_address::length()) == -1) {
+            return make_exception_future<connected_socket>(std::system_error(errno, std::system_category(), "bind"));
+        }
+    }
     auto& ref = *fd;
     return ref.connect(remote).then([fd = std::move(fd)] () mutable {
         return connected_socket(net::make_posix_connected_socket(std::move(*fd)));
