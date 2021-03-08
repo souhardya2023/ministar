@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 (2021-03-08)
+
+- std-compat: work around g++ ICE with source_location in coroutines
+- coroutine: explain and mitigate the lambda coroutine fiasco
+- net: bind the local address in connect()
+
 ## 0.9.0 (2020-10-26)
 
 - core: C++20 coroutine support
