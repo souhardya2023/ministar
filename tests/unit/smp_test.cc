@@ -11,7 +11,6 @@
 #include <ministar/core/smp.hh>
 
 #include <atomic>
-#include <mutex>
 
 using namespace ministar;
 
@@ -54,26 +53,21 @@ MINISTAR_TEST_CASE(test_invoke_on_all) {
 }
 
 MINISTAR_TEST_CASE(test_submit_to_order) {
-    if (smp::count < 2) {
-        return make_ready_future<>();
+    // Calls submitted from one shard to another run in submission order.
+    auto order = std::make_shared<std::vector<int>>();
+    std::vector<future<>> futures;
+    for (int i = 0; i < 10; ++i) {
+        futures.push_back(smp::submit_to(smp::count - 1, [i] {
+            return i;
+        }).then([order] (int i) {
+            order->push_back(i);
+        }));
     }
-    // The remote call must not record itself before we do. Hold a mutex
-    // while queueing it, so the other shard blocks until we are done.
-    // Ugly but beats using sleeps.
-    static std::mutex turn;
-    static std::vector<unsigned> order;
-    order.clear();
-    turn.lock();
-    auto f = smp::submit_to(smp::count - 1, [] {
-        std::lock_guard<std::mutex> g(turn);
-        order.push_back(this_shard_id());
-    });
-    order.push_back(this_shard_id());
-    turn.unlock();
-    return f.then([] {
-        MINISTAR_CHECK_EQUAL(order.size(), 2u);
-        MINISTAR_CHECK_EQUAL(order[0], 0u);
-        MINISTAR_CHECK_EQUAL(order[1], smp::count - 1);
+    return when_all_succeed(std::move(futures)).then([order] {
+        MINISTAR_CHECK_EQUAL(order->size(), 10u);
+        for (int i = 0; i < 10; ++i) {
+            MINISTAR_CHECK_EQUAL((*order)[i], i);
+        }
     });
 }
 
