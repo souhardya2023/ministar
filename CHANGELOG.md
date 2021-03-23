@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1 (2021-03-23)
+
+- tests: check submit_to() ordering without a mutex
+
 ## 1.0.0 (2021-03-08)
 
 - std-compat: work around g++ ICE with source_location in coroutines
