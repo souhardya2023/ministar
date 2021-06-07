@@ -102,5 +102,14 @@ MINISTAR_TEST_CASE(test_shared_mutex_func_outlives_continuation) {
     }).finally([sm] {});
 }
 
+MINISTAR_TEST_CASE(test_parallel_for_each) {
+    auto sum = std::make_shared<int>(0);
+    std::vector<int> v{1, 2, 3, 4, 5};
+    return parallel_for_each(v, [sum] (int x) {
+        return sleep(std::chrono::milliseconds(x)).then([sum, x] { *sum += x; });
+    }).then([sum] {
+        MINISTAR_CHECK_EQUAL(*sum, 15);
+    });
+}
 
 MINISTAR_TEST_MAIN()
