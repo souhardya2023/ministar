@@ -11,6 +11,8 @@
 #include <iterator>
 #include <memory>
 #include <vector>
+#include <concepts>
+#include <ranges>
 
 #include <ministar/core/future.hh>
 
@@ -53,16 +55,15 @@ inline future<> when_all_succeed(std::vector<future<>> futures) noexcept {
 }
 
 /// Calls func on every element at once and waits for all the results.
-template <typename Iterator, typename Func>
-future<> parallel_for_each(Iterator begin, Iterator end, Func&& func) noexcept {
+template <std::ranges::range Range, typename Func>
+requires std::invocable<Func&, std::ranges::range_reference_t<Range>>
+future<> parallel_for_each(Range&& range, Func&& func) noexcept {
     std::vector<future<>> futures;
-    // TODO: use std::ranges::distance and a range concept when c++17 support is dropped
-    using category = typename std::iterator_traits<Iterator>::iterator_category;
-    if constexpr (std::is_base_of_v<std::forward_iterator_tag, category>) {
-        futures.reserve(std::distance(begin, end));
+    if constexpr (std::ranges::sized_range<Range>) {
+        futures.reserve(std::ranges::size(range));
     }
-    for (; begin != end; ++begin) {
-        auto f = futurize_invoke(func, *begin);
+    for (auto&& elem : range) {
+        auto f = futurize_invoke(func, std::forward<decltype(elem)>(elem));
         if (f.available() && !f.failed()) {
             f.ignore_ready_future();
             continue;
@@ -72,9 +73,9 @@ future<> parallel_for_each(Iterator begin, Iterator end, Func&& func) noexcept {
     return when_all_succeed(std::move(futures));
 }
 
-template <typename Container, typename Func>
-future<> parallel_for_each(Container&& c, Func&& func) noexcept {
-    return parallel_for_each(std::begin(c), std::end(c), std::forward<Func>(func));
+template <std::input_iterator Iterator, std::sentinel_for<Iterator> Sentinel, typename Func>
+future<> parallel_for_each(Iterator begin, Sentinel end, Func&& func) noexcept {
+    return parallel_for_each(std::ranges::subrange(begin, end), std::forward<Func>(func));
 }
 
 }
