@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 (2021-06-28)
+
+- smp: apply options on each shard
+- core: parallel_for_each()
+
 ## 1.0.1 (2021-03-23)
 
 - tests: check submit_to() ordering without a mutex
