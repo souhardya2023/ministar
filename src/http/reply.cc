@@ -35,19 +35,7 @@ future<> reply::write_reply_headers(output_stream& out) const {
     head += "HTTP/" + version + " " + std::to_string(status_code()) + " ";
     head += reason_phrase(status);
     head += "\r\n";
-    bool has_length = false;
-    for (auto& [name, value] : headers) {
-        if (case_insensitive_less()(name, "Content-Length") == case_insensitive_less()("Content-Length", name)) {
-            has_length = true;
-        }
-        head += name;
-        head += ": ";
-        head += value;
-        head += "\r\n";
-    }
-    if (!has_length) {
-        head += "Content-Length: " + std::to_string(content.size()) + "\r\n";
-    }
+    append_headers(head, headers, content.size());
     head += "\r\n";
     return out.write(head);
 }

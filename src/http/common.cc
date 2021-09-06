@@ -28,5 +28,20 @@ std::string_view trim(std::string_view s) noexcept {
     return s;
 }
 
+void append_headers(std::string& out, const header_map& headers, size_t content_length) {
+    bool has_length = false;
+    for (auto& [name, value] : headers) {
+        if (!case_insensitive_less()(name, "Content-Length") && !case_insensitive_less()("Content-Length", name)) {
+            has_length = true;
+        }
+        out += name;
+        out += ": ";
+        out += value;
+        out += "\r\n";
+    }
+    if (!has_length) {
+        out += "Content-Length: " + std::to_string(content_length) + "\r\n";
+    }
+}
 
 }

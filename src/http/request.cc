@@ -96,20 +96,7 @@ future<> request::write_request_headers(output_stream& out) const {
     std::string head;
     head.reserve(256);
     head += method + " " + url + " HTTP/" + version + "\r\n";
-    // FIXME -- generalize with reply::write_reply_headers
-    bool has_length = false;
-    for (auto& [name, value] : headers) {
-        if (case_insensitive_less()(name, "Content-Length") == case_insensitive_less()("Content-Length", name)) {
-            has_length = true;
-        }
-        head += name;
-        head += ": ";
-        head += value;
-        head += "\r\n";
-    }
-    if (!has_length && (!content.empty() || method == "POST" || method == "PUT")) {
-        head += "Content-Length: " + std::to_string(content.size()) + "\r\n";
-    }
+    append_headers(head, headers, content.size());
     head += "\r\n";
     return out.write(head);
 }

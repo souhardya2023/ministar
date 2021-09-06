@@ -22,5 +22,7 @@ using header_map = std::map<std::string, std::string, case_insensitive_less>;
 
 std::string_view trim(std::string_view s) noexcept;
 
+// Appends "Name: value" lines, and Content-Length unless already there.
+void append_headers(std::string& out, const header_map& headers, size_t content_length);
 
 }
