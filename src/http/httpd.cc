@@ -168,11 +168,12 @@ future<> http_server::do_accepts(size_t which) {
         return _listeners[which].accept().then([this] (accept_result ar) {
             ++_connections_accepted;
             auto conn = std::make_unique<connection>(*this, std::move(ar.connection), ar.remote_address);
-            // FIXME: future is discarded
-            (void)with_gate(_task_gate, [conn = std::move(conn)] () mutable {
+            with_gate(_task_gate, [conn = std::move(conn)] () mutable {
                 auto& c = *conn;
                 return c.process().finally([conn = std::move(conn)] {});
-            });
+            }).handle_exception([] (std::exception_ptr ex) {
+                http_logger.warn("connection failed: {}", ex);
+            }).ignore_ready_future();
             return stop_iteration::no;
         }).handle_exception([this] (std::exception_ptr ex) {
             if (_stopping) {
