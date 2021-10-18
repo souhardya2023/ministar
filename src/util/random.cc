@@ -33,15 +33,16 @@ std::string to_hex(const std::string& raw) {
 
 std::string random_token(size_t nbytes) {
     std::string raw(nbytes, '\0');
-    auto r = ::getrandom(raw.data(), nbytes, GRND_NONBLOCK);
-    if (r != ssize_t(nbytes)) {
-        // TODO: better source of randomness than the clock when getrandom()
-        // would block (early boot)? Good enough for session ids for now.
-        static thread_local std::mt19937_64 gen(
-                std::chrono::steady_clock::now().time_since_epoch().count() ^ this_shard_id());
-        for (auto& c : raw) {
-            c = char(gen());
+    size_t got = 0;
+    while (got < nbytes) {
+        auto r = ::getrandom(raw.data() + got, nbytes - got, 0);
+        if (r < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            throw std::system_error(errno, std::system_category(), "getrandom");
         }
+        got += r;
     }
     return to_hex(raw);
 }
