@@ -30,6 +30,7 @@ Build with `-DMINISTAR_SANITIZE=ON` for AddressSanitizer and UBSan.
 - `net/api.hh`: TCP sockets on top of the POSIX stack; shard 0 accepts and
   spreads connections over the shards that listen on the same port
 - `core/coroutine.hh`: C++20 coroutines on top of futures (C++20 builds only)
+- `http/`: a minimal HTTP/1.1 server and client, see `apps/httpd_demo.cc`
 
 ## Language standard
 
