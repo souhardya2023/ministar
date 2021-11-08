@@ -45,6 +45,7 @@ class posix_server_socket_impl final : public server_socket_impl {
     bool _aborted = false;
     unsigned _next_shard = 0;
     uint64_t _accepted = 0;
+    uint64_t _moved = 0;
 public:
     posix_server_socket_impl(pollable_fd lfd, socket_address sa) noexcept : _lfd(std::move(lfd)), _sa(sa) {}
     future<accept_result> accept() override;

@@ -237,6 +237,10 @@ future<accept_result> posix_server_socket_impl::accept() {
         auto sa = std::get<1>(r);
         auto cpu = pick_shard();
         ++_accepted;
+        if (cpu != this_shard_id()) {
+            ++_moved;
+        }
+        net_logger.trace("accepted {} for shard {} ({} so far, {} moved)", sa, cpu, _accepted, _moved);
         if (cpu == this_shard_id()) {
             return make_ready_future<accept_result>(accept_result{connected_socket(make_posix_connected_socket(std::move(fd))), sa});
         }
