@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (2021-11-22)
+
+- http: request/reply types and an incremental parser
+- http: server with routes
+- http: minimal client
+- http: in-memory sessions
+- tests: http parser, server and client
+- apps: httpd_demo
+- posix-stack: trace accepted connections and count the ones moved
+
 ## 1.1.0 (2021-06-28)
 
 - smp: apply options on each shard
