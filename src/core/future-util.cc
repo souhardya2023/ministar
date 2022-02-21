@@ -29,34 +29,25 @@ future<> sleep(steady_clock_type::duration dur) {
 }
 
 future<> sleep_abortable(steady_clock_type::duration dur, abort_source& as) {
-    struct sleeper {
-        promise<> done;
-        timer tmr;
-        abort_source::subscription sub;
-        sleeper()
-            : tmr([this] {
-                sub.unsubscribe();
-                done.set_value();
-            }) {
-        }
-        void start(steady_clock_type::duration dur, abort_source& as) {
-            sub = as.subscribe([this] {
-                if (tmr.cancel()) {
-                    done.set_exception(sleep_aborted());
-                }
-            });
-            if (!sub) {
+    return do_with(promise<>(), std::make_unique<timer>(), abort_source::subscription(),
+            [dur, &as] (promise<>& done, std::unique_ptr<timer>& tmr, abort_source::subscription& sub) {
+        auto f = done.get_future();
+        sub = as.subscribe([&done, &tmr] {
+            if (tmr->cancel()) {
                 done.set_exception(sleep_aborted());
-                return;
             }
-            tmr.arm(dur);
+        });
+        if (!sub) {
+            done.set_exception(sleep_aborted());
+            return f;
         }
-    };
-    //FIXME: Use do_with() after #12
-    auto s = std::make_unique<sleeper>();
-    auto fut = s->done.get_future();
-    s->start(dur, as);
-    return fut.finally([s = std::move(s)] {});
+        tmr->set_callback([&done, &sub] {
+            sub.unsubscribe();
+            done.set_value();
+        });
+        tmr->arm(dur);
+        return f;
+    });
 }
 
 }
