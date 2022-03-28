@@ -96,6 +96,9 @@ future<> request::write_request_headers(output_stream& out) const {
     std::string head;
     head.reserve(256);
     head += method + " " + url + " HTTP/" + version + "\r\n";
+    if (version == "1.1" && headers.find("Host") == headers.end()) {
+        head += "Host: localhost\r\n";
+    }
     // FIXME -- generalize with reply::write_reply_headers
     bool has_length = false;
     for (auto& [name, value] : headers) {
