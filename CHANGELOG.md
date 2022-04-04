@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.0 (2022-04-04)
+
+- core: variadic do_with()
+- sleep_abortable: use do_with()
+- smp: initialise shard memory before the shard runs
+- http: send a Host header from the client when none was set
+
 ## 1.2.0 (2021-11-22)
 
 - http: request/reply types and an incremental parser
