@@ -125,5 +125,19 @@ MINISTAR_TEST_CASE(test_connections_spread_over_shards) {
     });
 }
 
+MINISTAR_TEST_CASE(test_socket_options) {
+    auto ss = std::make_shared<server_socket>(listen(ipv4_loopback(0)));
+    auto addr = ss->local_address();
+    auto accepted = ss->accept();
+    return connect(addr).then([accepted = std::move(accepted), ss] (connected_socket s) mutable {
+        s.set_nodelay(true);
+        MINISTAR_CHECK(s.get_nodelay());
+        s.set_keepalive(true);
+        MINISTAR_CHECK(s.get_keepalive());
+        s.set_keepalive(false);
+        MINISTAR_CHECK(!s.get_keepalive());
+        return std::move(accepted).then([] (accept_result) {});
+    });
+}
 
 MINISTAR_TEST_MAIN()
