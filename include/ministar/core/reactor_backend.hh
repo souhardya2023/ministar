@@ -26,6 +26,8 @@ public:
     virtual future<> readable(int fd) = 0;
     virtual future<> writable(int fd) = 0;
     virtual void forget(int fd) noexcept = 0;
+    // Makes a blocked wait_and_process() return. Safe to call from any thread.
+    virtual void signal_wakeup() noexcept = 0;
 };
 
 class reactor_backend_epoll final : public reactor_backend {
@@ -37,6 +39,7 @@ class reactor_backend_epoll final : public reactor_backend {
         bool has_writer = false;
     };
     int _epollfd = -1;
+    int _wakeup_fd = -1;
     std::unordered_map<int, fd_state> _fds;
 public:
     reactor_backend_epoll();
@@ -45,23 +48,12 @@ public:
     future<> readable(int fd) override;
     future<> writable(int fd) override;
     void forget(int fd) noexcept override;
+    void signal_wakeup() noexcept override;
 private:
     future<> get_epoll_future(int fd, int event);
     void update_interest(int fd, fd_state& st);
 };
 
-// Lets other shards wake this one up when it sleeps with nothing to do.
-// FIXME: unify with reactor_backend_epoll, this is a second epoll context per shard
-class wakeup_context {
-    int _epollfd = -1;
-    int _eventfd = -1;
-public:
-    wakeup_context();
-    ~wakeup_context();
-    void signal() noexcept;
-    // Blocks for at most timeout_ms. Returns true if it was signalled.
-    bool wait(int timeout_ms) noexcept;
-};
 
 std::unique_ptr<reactor_backend> make_default_backend();
 

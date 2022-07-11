@@ -29,9 +29,18 @@ static void throw_system_error_on(bool condition, const char* what) {
 reactor_backend_epoll::reactor_backend_epoll()
     : _epollfd(::epoll_create1(EPOLL_CLOEXEC)) {
     throw_system_error_on(_epollfd == -1, "epoll_create1");
+    _wakeup_fd = ::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK);
+    throw_system_error_on(_wakeup_fd == -1, "eventfd");
+    ::epoll_event ev{};
+    ev.events = EPOLLIN;
+    ev.data.fd = _wakeup_fd;
+    throw_system_error_on(::epoll_ctl(_epollfd, EPOLL_CTL_ADD, _wakeup_fd, &ev) == -1, "epoll_ctl");
 }
 
 reactor_backend_epoll::~reactor_backend_epoll() {
+    if (_wakeup_fd != -1) {
+        ::close(_wakeup_fd);
+    }
     if (_epollfd != -1) {
         ::close(_epollfd);
     }
@@ -100,6 +109,11 @@ bool reactor_backend_epoll::wait_and_process(int timeout_ms) {
     throw_system_error_on(nr == -1, "epoll_wait");
     for (int i = 0; i < nr; ++i) {
         int fd = events[i].data.fd;
+        if (fd == _wakeup_fd) {
+            uint64_t v;
+            (void)!::read(_wakeup_fd, &v, sizeof(v));
+            continue;
+        }
         auto it = _fds.find(fd);
         if (it == _fds.end()) {
             continue;
@@ -124,37 +138,11 @@ bool reactor_backend_epoll::wait_and_process(int timeout_ms) {
     return nr > 0;
 }
 
-
-wakeup_context::wakeup_context()
-    : _epollfd(::epoll_create1(EPOLL_CLOEXEC))
-    , _eventfd(::eventfd(0, EFD_CLOEXEC | EFD_NONBLOCK)) {
-    throw_system_error_on(_epollfd == -1 || _eventfd == -1, "wakeup_context");
-    ::epoll_event ev{};
-    ev.events = EPOLLIN;
-    ev.data.fd = _eventfd;
-    throw_system_error_on(::epoll_ctl(_epollfd, EPOLL_CTL_ADD, _eventfd, &ev) == -1, "epoll_ctl");
-}
-
-wakeup_context::~wakeup_context() {
-    ::close(_eventfd);
-    ::close(_epollfd);
-}
-
-void wakeup_context::signal() noexcept {
+void reactor_backend_epoll::signal_wakeup() noexcept {
     uint64_t one = 1;
-    (void)!::write(_eventfd, &one, sizeof(one));
+    (void)!::write(_wakeup_fd, &one, sizeof(one));
 }
 
-bool wakeup_context::wait(int timeout_ms) noexcept {
-    ::epoll_event ev;
-    int nr = ::epoll_wait(_epollfd, &ev, 1, timeout_ms);
-    if (nr == 1) {
-        uint64_t v;
-        (void)!::read(_eventfd, &v, sizeof(v));
-        return true;
-    }
-    return false;
-}
 
 std::unique_ptr<reactor_backend> make_default_backend() {
     return std::make_unique<reactor_backend_epoll>();
