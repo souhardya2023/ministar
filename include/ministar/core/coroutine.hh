@@ -113,7 +113,13 @@ public:
     template <typename Promise>
     void await_suspend(std::coroutine_handle<Promise> h) noexcept {
         h.promise().set_exception(std::move(_ex));
+#if defined(__GNUC__) && !defined(__clang__)
+        schedule(make_task([h] () mutable {
+            h.destroy();
+        }));
+#else
         h.destroy();
+#endif
     }
     void await_resume() noexcept {}
 };
