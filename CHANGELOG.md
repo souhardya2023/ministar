@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 (2022-08-22)
+
+- posix-stack: implement nodelay and keepalive options
+- reactor: wake up through the backend's epoll
+- coroutine: work around broken handle destroy in await_suspend
+- posix-stack: log progress of moved connections
+
 ## 1.3.0 (2022-04-04)
 
 - core: variadic do_with()
