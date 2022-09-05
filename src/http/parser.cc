@@ -71,6 +71,10 @@ message_parser::result message_parser::feed(std::string_view data, size_t& consu
     size_t i = 0;
     while (i < data.size() && _state != state::done && _state != state::error) {
         char c = data[i++];
+        if (++_header_bytes > _max_header_bytes) {
+            _state = state::error;
+            break;
+        }
         switch (_state) {
         case state::start_line:
             if (c == '\r') {
