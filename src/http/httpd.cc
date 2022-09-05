@@ -167,6 +167,10 @@ future<> http_server::do_accepts(size_t which) {
     return repeat([this, which] {
         return _listeners[which].accept().then([this] (accept_result ar) {
             ++_connections_accepted;
+            if (_connections.size() >= _max_connections) {
+                http_logger.warn("too many connections ({}), closing the one from {}", _connections.size(), ar.remote_address);
+                return stop_iteration::no;
+            }
             auto conn = std::make_unique<connection>(*this, std::move(ar.connection), ar.remote_address);
             // FIXME: future is discarded
             (void)with_gate(_task_gate, [conn = std::move(conn)] () mutable {

@@ -66,6 +66,7 @@ class http_server {
     uint64_t _requests_served = 0;
     uint64_t _connections_accepted = 0;
     size_t _max_content_length = 1024 * 1024;
+    size_t _max_connections = 10000;
     bool _stopping = false;
 public:
     explicit http_server(std::string name) : _name(std::move(name)) {}
