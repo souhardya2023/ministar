@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 (2022-09-06)
+
+- http: limit the size of request headers
+- httpd: cap the number of open connections
+
 ## 1.4.0 (2022-08-22)
 
 - posix-stack: implement nodelay and keepalive options
