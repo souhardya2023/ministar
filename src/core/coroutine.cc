@@ -8,7 +8,6 @@
 #include <ministar/core/coroutine.hh>
 #include <ministar/core/reactor.hh>
 
-#if __cpp_impl_coroutine
 
 namespace ministar::coroutine {
 
@@ -24,4 +23,3 @@ void maybe_yield::await_suspend(std::coroutine_handle<> h) noexcept {
 
 }
 
-#endif

@@ -29,13 +29,12 @@ Build with `-DMINISTAR_SANITIZE=ON` for AddressSanitizer and UBSan.
 - `core/memory.hh`: per-shard pool allocator, `temporary_buffer`
 - `net/api.hh`: TCP sockets on top of the POSIX stack; shard 0 accepts and
   spreads connections over the shards that listen on the same port
-- `core/coroutine.hh`: C++20 coroutines on top of futures (C++20 builds only)
+- `core/coroutine.hh`: C++20 coroutines on top of futures
 - `http/`: a minimal HTTP/1.1 server and client, see `apps/httpd_demo.cc`
 
 ## Language standard
 
-ministar builds as C++20 by default and still supports C++17
-(`-DMINISTAR_CXX_STANDARD=17`); coroutine support is left out of C++17 builds.
+ministar requires C++20. C++17 support was dropped in 1.5.0.
 
 ## Licence
 

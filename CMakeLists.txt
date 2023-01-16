@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.16)
 project(ministar CXX)
 
-set(MINISTAR_CXX_STANDARD 20 CACHE STRING "C++ standard to build with (17 or 20)")
-set(CMAKE_CXX_STANDARD ${MINISTAR_CXX_STANDARD})
+set(CMAKE_CXX_STANDARD 20)
+option(MINISTAR_MODULE "Also build the experimental C++20 module interface" OFF)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -21,6 +21,11 @@ if(MINISTAR_SANITIZE)
     target_link_options(ministar PUBLIC -fsanitize=address,undefined)
 endif()
 
+if(MINISTAR_MODULE)
+    add_library(ministar_module)
+    target_sources(ministar_module PUBLIC FILE_SET CXX_MODULES FILES ${CMAKE_SOURCE_DIR}/src/ministar.cppm)
+    target_link_libraries(ministar_module PUBLIC ministar)
+endif()
 
 enable_testing()
 

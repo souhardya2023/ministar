@@ -11,7 +11,6 @@
 #include <ministar/core/sleep.hh>
 #include <ministar/coroutine/lambda.hh>
 
-#if __cpp_impl_coroutine
 
 using namespace ministar;
 using namespace std::chrono_literals;
@@ -77,6 +76,5 @@ MINISTAR_TEST_CASE(test_lambda_coroutine_wrapper) {
     MINISTAR_CHECK_EQUAL(seen, "kept");
 }
 
-#endif
 
 MINISTAR_TEST_MAIN()

@@ -10,7 +10,9 @@
 #include <ministar/core/future.hh>
 #include <ministar/util/std-compat.hh>
 
-#if __cpp_impl_coroutine
+#ifndef __cpp_impl_coroutine
+#error "ministar requires C++20 coroutine support"
+#endif
 
 #include <coroutine>
 #include <exception>
@@ -142,4 +144,3 @@ struct std::coroutine_traits<ministar::future<T>, Args...> {
     using promise_type = ministar::internal::coroutine_promise<T>;
 };
 
-#endif // __cpp_impl_coroutine
