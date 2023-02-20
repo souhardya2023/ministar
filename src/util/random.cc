@@ -32,6 +32,9 @@ std::string to_hex(const std::string& raw) {
 }
 
 std::string random_token(size_t nbytes) {
+    if (nbytes == 0) {
+        return {};
+    }
     std::string raw(nbytes, '\0');
     auto r = ::getrandom(raw.data(), nbytes, GRND_NONBLOCK);
     if (r != ssize_t(nbytes)) {
