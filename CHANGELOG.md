@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0 (2023-03-06)
+
+- build: require C++20
+- shared_mutex: use coroutines in with_shared() and with_lock()
+- parallel_for_each: take any range
+- stream: drop the ready-future special case
+- random_token: return an empty token for zero bytes
+
 ## 1.4.1 (2022-09-06)
 
 - http: limit the size of request headers
